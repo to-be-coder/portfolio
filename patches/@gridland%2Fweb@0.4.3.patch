@@ -122,10 +122,35 @@ diff --git a/dist/index.js b/dist/index.js
      const cap = this.rules.inline.del.exec(src);
      if (cap) {
        return {
-@@ -17451,6 +17519,13 @@
-     while ((match = this.tokenizer.rules.inline.blockSkip.exec(maskedSrc)) != null) {
-       maskedSrc = maskedSrc.slice(0, match.index) + "[" + "a".repeat(match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.blockSkip.lastIndex);
-     }
+@@ -17434,23 +17502,24 @@
+    */
+   inlineTokens(src, tokens = []) {
+     let maskedSrc = src;
+-    let match = null;
+     if (this.tokens.links) {
+       const links = Object.keys(this.tokens.links);
+       if (links.length > 0) {
+-        while ((match = this.tokenizer.rules.inline.reflinkSearch.exec(maskedSrc)) != null) {
+-          if (links.includes(match[0].slice(match[0].lastIndexOf("[") + 1, -1))) {
+-            maskedSrc = maskedSrc.slice(0, match.index) + "[" + "a".repeat(match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.reflinkSearch.lastIndex);
+-          }
+-        }
+-      }
+-    }
+-    while ((match = this.tokenizer.rules.inline.anyPunctuation.exec(maskedSrc)) != null) {
+-      maskedSrc = maskedSrc.slice(0, match.index) + "++" + maskedSrc.slice(this.tokenizer.rules.inline.anyPunctuation.lastIndex);
+-    }
+-    while ((match = this.tokenizer.rules.inline.blockSkip.exec(maskedSrc)) != null) {
+-      maskedSrc = maskedSrc.slice(0, match.index) + "[" + "a".repeat(match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.blockSkip.lastIndex);
+-    }
++        maskedSrc = maskedSrc.replace(this.tokenizer.rules.inline.reflinkSearch, match =>
++          links.includes(match.slice(match.lastIndexOf("[") + 1, -1))
++            ? "[" + "a".repeat(match.length - 2) + "]" : match);
++      }
++    }
++    maskedSrc = maskedSrc.replace(this.tokenizer.rules.inline.anyPunctuation, match => "+".repeat(match.length));
++    maskedSrc = maskedSrc.replace(this.tokenizer.rules.inline.blockSkip, match =>
++      "[" + "a".repeat(match.length - 2) + "]");
 +    const portfolioMarkdownRawSrc = src;
 +    // Only the standard grammar may bypass per-position tokenizer dispatch.
 +    const portfolioMarkdownRunFastPath = !this.options.extensions?.inline?.length
@@ -136,7 +161,7 @@ diff --git a/dist/index.js b/dist/index.js
      let keepPrevChar = false;
      let prevChar = "";
      while (src) {
-@@ -17495,6 +17570,30 @@
+@@ -17495,6 +17564,30 @@
          }
          continue;
        }
@@ -167,7 +192,7 @@ diff --git a/dist/index.js b/dist/index.js
        if (token = this.tokenizer.emStrong(src, maskedSrc, prevChar)) {
          src = src.substring(token.raw.length);
          tokens.push(token);
-@@ -17510,7 +17609,7 @@
+@@ -17510,7 +17603,7 @@
          tokens.push(token);
          continue;
        }
@@ -176,7 +201,7 @@ diff --git a/dist/index.js b/dist/index.js
          src = src.substring(token.raw.length);
          tokens.push(token);
          continue;
-@@ -17566,7 +17665,8 @@
+@@ -17566,7 +17659,8 @@
        }
      }
      return tokens;
@@ -186,7 +211,7 @@ diff --git a/dist/index.js b/dist/index.js
  };
  var _Renderer = class {
    options;
-@@ -17794,7 +17894,7 @@
+@@ -17794,7 +17888,7 @@
      let out = "";
      for (let i = 0; i < tokens.length; i++) {
        const anyToken = tokens[i];
@@ -195,7 +220,7 @@ diff --git a/dist/index.js b/dist/index.js
          const genericToken = anyToken;
          const ret = this.options.extensions.renderers[genericToken.type].call({ parser: this }, genericToken);
          if (ret !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "html", "paragraph", "text"].includes(genericToken.type)) {
-@@ -17879,7 +17979,7 @@
+@@ -17879,7 +17973,7 @@
      let out = "";
      for (let i = 0; i < tokens.length; i++) {
        const anyToken = tokens[i];
@@ -204,7 +229,7 @@ diff --git a/dist/index.js b/dist/index.js
          const ret = this.options.extensions.renderers[anyToken.type].call({ parser: this }, anyToken);
          if (ret !== false || !["escape", "html", "link", "image", "strong", "em", "codespan", "br", "del", "text"].includes(anyToken.type)) {
            out += ret || "";
-@@ -18039,7 +18139,7 @@
+@@ -18039,7 +18133,7 @@
      return values;
    }
    use(...args) {
@@ -337,10 +362,35 @@ diff --git a/dist/next.js b/dist/next.js
      const cap = this.rules.inline.del.exec(src);
      if (cap) {
        return {
-@@ -17446,6 +17514,13 @@
-     while ((match = this.tokenizer.rules.inline.blockSkip.exec(maskedSrc)) != null) {
-       maskedSrc = maskedSrc.slice(0, match.index) + "[" + "a".repeat(match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.blockSkip.lastIndex);
-     }
+@@ -17429,23 +17497,24 @@
+    */
+   inlineTokens(src, tokens = []) {
+     let maskedSrc = src;
+-    let match = null;
+     if (this.tokens.links) {
+       const links = Object.keys(this.tokens.links);
+       if (links.length > 0) {
+-        while ((match = this.tokenizer.rules.inline.reflinkSearch.exec(maskedSrc)) != null) {
+-          if (links.includes(match[0].slice(match[0].lastIndexOf("[") + 1, -1))) {
+-            maskedSrc = maskedSrc.slice(0, match.index) + "[" + "a".repeat(match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.reflinkSearch.lastIndex);
+-          }
+-        }
+-      }
+-    }
+-    while ((match = this.tokenizer.rules.inline.anyPunctuation.exec(maskedSrc)) != null) {
+-      maskedSrc = maskedSrc.slice(0, match.index) + "++" + maskedSrc.slice(this.tokenizer.rules.inline.anyPunctuation.lastIndex);
+-    }
+-    while ((match = this.tokenizer.rules.inline.blockSkip.exec(maskedSrc)) != null) {
+-      maskedSrc = maskedSrc.slice(0, match.index) + "[" + "a".repeat(match[0].length - 2) + "]" + maskedSrc.slice(this.tokenizer.rules.inline.blockSkip.lastIndex);
+-    }
++        maskedSrc = maskedSrc.replace(this.tokenizer.rules.inline.reflinkSearch, match =>
++          links.includes(match.slice(match.lastIndexOf("[") + 1, -1))
++            ? "[" + "a".repeat(match.length - 2) + "]" : match);
++      }
++    }
++    maskedSrc = maskedSrc.replace(this.tokenizer.rules.inline.anyPunctuation, match => "+".repeat(match.length));
++    maskedSrc = maskedSrc.replace(this.tokenizer.rules.inline.blockSkip, match =>
++      "[" + "a".repeat(match.length - 2) + "]");
 +    const portfolioMarkdownRawSrc = src;
 +    // Only the standard grammar may bypass per-position tokenizer dispatch.
 +    const portfolioMarkdownRunFastPath = !this.options.extensions?.inline?.length
@@ -351,7 +401,7 @@ diff --git a/dist/next.js b/dist/next.js
      let keepPrevChar = false;
      let prevChar = "";
      while (src) {
-@@ -17490,6 +17565,30 @@
+@@ -17490,6 +17559,30 @@
          }
          continue;
        }
@@ -382,7 +432,7 @@ diff --git a/dist/next.js b/dist/next.js
        if (token = this.tokenizer.emStrong(src, maskedSrc, prevChar)) {
          src = src.substring(token.raw.length);
          tokens.push(token);
-@@ -17505,7 +17604,7 @@
+@@ -17505,7 +17598,7 @@
          tokens.push(token);
          continue;
        }
@@ -391,7 +441,7 @@ diff --git a/dist/next.js b/dist/next.js
          src = src.substring(token.raw.length);
          tokens.push(token);
          continue;
-@@ -17561,7 +17660,8 @@
+@@ -17561,7 +17654,8 @@
        }
      }
      return tokens;
@@ -401,7 +451,7 @@ diff --git a/dist/next.js b/dist/next.js
  };
  var _Renderer = class {
    options;
-@@ -17789,7 +17889,7 @@
+@@ -17789,7 +17883,7 @@
      let out = "";
      for (let i = 0; i < tokens.length; i++) {
        const anyToken = tokens[i];
@@ -410,7 +460,7 @@ diff --git a/dist/next.js b/dist/next.js
          const genericToken = anyToken;
          const ret = this.options.extensions.renderers[genericToken.type].call({ parser: this }, genericToken);
          if (ret !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "html", "paragraph", "text"].includes(genericToken.type)) {
-@@ -17874,7 +17974,7 @@
+@@ -17874,7 +17968,7 @@
      let out = "";
      for (let i = 0; i < tokens.length; i++) {
        const anyToken = tokens[i];
@@ -419,7 +469,7 @@ diff --git a/dist/next.js b/dist/next.js
          const ret = this.options.extensions.renderers[anyToken.type].call({ parser: this }, anyToken);
          if (ret !== false || !["escape", "html", "link", "image", "strong", "em", "codespan", "br", "del", "text"].includes(anyToken.type)) {
            out += ret || "";
-@@ -18034,7 +18134,7 @@
+@@ -18034,7 +18128,7 @@
      return values;
    }
    use(...args) {

@@ -229,6 +229,34 @@ const parserRegressionScript = String.raw`
       },
     } })
     assert.equal(custom.parseInline('[custom](x)[read](b)'), 'custom<a href="b">read</a>')
+  } else if (fixture === 'inline-masking') {
+    // Released 9154f8f masks each region once instead of rebuilding the whole
+    // source per match. Keep the maintainer workloads and exact output checks.
+    for (const [input, expected] of [
+      ['\\.'.repeat(100000), '<p>' + '.'.repeat(100000) + '</p>\n'],
+      ['\x60x\x60 '.repeat(60000), '<p>' + '<code>x</code> '.repeat(60000) + '</p>\n'],
+      ['[a]: x\n\n' + '[a] '.repeat(100000), '<p>' + '<a href="x">a</a> '.repeat(100000) + '</p>\n'],
+    ]) assert.equal(marked.parse(input), expected)
+    for (const [input, expected] of [
+      ['*a*\\🙂', '<p><em>a</em>\\🙂</p>\n'],
+      ['*a* \\🙂 *b*', '<p><em>a</em> \\🙂 <em>b</em></p>\n'],
+      ['x*ab*\\🙂y', '<p>x<em>ab</em>\\🙂y</p>\n'],
+      ['*a*a\\𐄀*b*', '<p><em>a</em>a\\𐄀<em>b</em></p>\n'],
+      ['__a__\\🙂b', '<p><strong>a</strong>\\🙂b</p>\n'],
+      ['~~a~~\\🙂', '<p><del>a</del>\\🙂</p>\n'],
+      ['*foo\\🙂bar*', '<p><em>foo\\🙂bar</em></p>\n'],
+    ]) assert.equal(marked.parse(input), expected)
+
+    if (!target.startsWith('gridland-')) {
+      const masks = []
+      const input = '*a*\\🙂'
+      const custom = new Marked({ hooks: {
+        emStrongMask(masked) { masks.push(masked); return masked },
+      } })
+      assert.equal(custom.parseInline(input), '<em>a</em>\\🙂')
+      assert.equal(masks[0], '*a*+++')
+      assert.equal(masks[0].length, input.length)
+    }
   } else if (fixture === 'renderer-inheritance') {
     // Direct parser options can bypass the null-prototype registration path.
     // Only explicitly owned renderer entries may run in either public API.
@@ -372,7 +400,7 @@ const parserRegressionScript = String.raw`
 `
 
 for (const target of ['marked-17-esm', 'marked-17-umd', 'streamdown-marked', 'gridland-index', 'gridland-next']) {
-  for (const fixture of ['unmatched-delimiters', 'unmatched-strikethrough', 'closerless-runs', 'pedantic-html', 'extensions-and-nesting', 'email-scan', 'adjacent-links', 'renderer-inheritance']) {
+  for (const fixture of ['unmatched-delimiters', 'unmatched-strikethrough', 'closerless-runs', 'pedantic-html', 'extensions-and-nesting', 'email-scan', 'adjacent-links', 'inline-masking', 'renderer-inheritance']) {
     test('installed ' + target + ' handles ' + fixture, async () => {
       const { stdout } = await run('node', ['--max-old-space-size=256', '--input-type=module', '--eval', parserRegressionScript, target, fixture], {
         encoding: 'utf8',
