@@ -362,3 +362,91 @@ test('installed Gateway redacts BYOK telemetry while preserving request payloads
     process.stdout.write('passed')
   `)
 }, 10000)
+
+// Small custom limits exercise the actual parser and upstream cancellation;
+// aggregate well-formed streams remain valid even when larger than one event.
+test('installed SDK bounds unfinished SSE events and cancels their source', async () => {
+  await runBoundedScript(String.raw`
+    import assert from 'node:assert/strict'
+    import { parseJsonEventStream, zodSchema } from '@ai-sdk/provider-utils'
+    import { z } from 'zod'
+
+    globalThis.fetch = () => { throw new Error('Network is forbidden in this fixture') }
+    const encoder = new TextEncoder()
+    const schema = zodSchema(z.object({ text: z.string() }))
+    for (const shape of ['unterminated-line', 'unterminated-event']) {
+      let pulls = 0
+      let cancellation
+      const stream = new ReadableStream({
+        pull(controller) {
+          pulls++
+          if (pulls > 32) {
+            controller.error(new Error('Fixture limit reached before the SDK rejected the event'))
+            return
+          }
+          const chunk = shape === 'unterminated-line'
+            ? (pulls === 1 ? 'data: ' : ' '.repeat(16))
+            : 'data: {"text":"x"}\n'
+          controller.enqueue(encoder.encode(chunk))
+        },
+        cancel(reason) { cancellation = reason },
+      })
+      await assert.rejects(async () => {
+        for await (const ignored of parseJsonEventStream({ stream, schema, maxEventSize: 64 })) {
+          assert.fail('An unfinished event must not emit a value: ' + JSON.stringify(ignored))
+        }
+      }, error => error.type === 'max-buffer-size-exceeded')
+      await new Promise(resolve => setImmediate(resolve))
+      assert.equal(cancellation?.type, 'max-buffer-size-exceeded')
+      assert.ok(pulls <= 16, 'The source should stop promptly after its small event limit')
+    }
+
+    const values = Array.from({ length: 10 }, (_, i) => ({ text: 'portfolio ' + i + ' ☕' }))
+    const wire = values.map(value => 'data: ' + JSON.stringify(value) + '\r\n\r\n').join('') +
+      'data: [DONE]\r\n\r\n'
+    const bytes = encoder.encode(wire)
+    let offset = 0
+    const ordinary = new ReadableStream({
+      pull(controller) {
+        if (offset === bytes.length) { controller.close(); return }
+        const end = Math.min(offset + 3, bytes.length)
+        controller.enqueue(bytes.slice(offset, end))
+        offset = end
+      },
+    })
+    const actual = []
+    for await (const result of parseJsonEventStream({ stream: ordinary, schema, maxEventSize: 64 })) {
+      assert.equal(result.success, true)
+      actual.push(result.value)
+    }
+    assert.deepEqual(actual, values)
+    assert.ok(bytes.length > 64, 'The limit applies to individual events, not the entire response')
+    process.stdout.write('passed')
+  `)
+}, 10000)
+
+// Generated JSX still has to treat an encoded quote as attribute data when
+// minified; reparsing the output must preserve the original AST value.
+test('installed Babel generator preserves quoted JSX attribute data when minifying', async () => {
+  await runBoundedScript(String.raw`
+    import assert from 'node:assert/strict'
+    import { parseExpression } from '@babel/parser'
+    import generate from '@babel/generator'
+
+    const source = '<span title="A &quot; quote &amp; B" />'
+    const original = parseExpression(source, { plugins: ['jsx'] })
+    for (const minified of [false, true]) {
+      const output = generate.default(original, { minified }).code
+      const result = parseExpression(output, { plugins: ['jsx'] })
+      assert.equal(result.type, 'JSXElement')
+      assert.equal(result.openingElement.attributes.length, 1)
+      const attribute = result.openingElement.attributes[0]
+      assert.equal(attribute.type, 'JSXAttribute')
+      assert.equal(attribute.name.name, 'title')
+      assert.equal(attribute.value.type, 'StringLiteral')
+      assert.equal(attribute.value.value, original.openingElement.attributes[0].value.value)
+      assert.equal(result.children.length, 0)
+    }
+    process.stdout.write('passed')
+  `)
+}, 10000)

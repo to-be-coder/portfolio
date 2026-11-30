@@ -42,7 +42,7 @@ The portfolio currently uses Gridland only for its fixed multi-select demo. That
 
 ## PostCSS resolution
 
-PostCSS has an exact 8.5.32 override so Next resolves the same supported patched release as the root package. Its [symlink-aware source-map boundary fix](https://github.com/postcss/postcss/blob/main/CHANGELOG.md#8526) is checked through both consumers by `tests/postcss-dependency-security.test.ts`: local maps and allowed symlinks load, while symlinks escaping the real CSS directory do not.
+PostCSS has an exact 8.5.34 override so Next resolves the same supported patched release as the root package. Its [symlink-aware source-map boundary fix](https://github.com/postcss/postcss/blob/main/CHANGELOG.md#8526) is checked through both consumers by `tests/postcss-dependency-security.test.ts`: local maps and allowed symlinks load, while symlinks escaping the real CSS directory do not. The same test file checks the [8.5.34 linear-time important parsing fix](https://github.com/postcss/postcss/commit/641480c82c48afb65ff80611b8d25aa846c21c43) through both root and Next consumers under an external deadline, preserving ordinary !important declarations. PostCSS resolves its minimum supported source-map-js 1.2.4; Tailwind retains its existing compatible 1.2.2 copy.
 
 ## Unresolved Next.js bundled matcher
 
