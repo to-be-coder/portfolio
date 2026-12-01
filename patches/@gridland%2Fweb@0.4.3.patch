@@ -10,7 +10,7 @@ diff --git a/dist/index.js b/dist/index.js
    ).replace("comment", _comment).replace(/tag/g, "(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(),
    def: /^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/,
    heading: /^(#{1,6})(.*)(?:\n+|$)/,
-@@ -16343,7 +16343,7 @@
+@@ -16343,10 +16343,15 @@
    "^comment|^</[a-zA-Z][\\w:-]*\\s*>|^<[a-zA-Z][\\w-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>"
  ).replace("comment", _inlineComment).replace("attribute", /\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex();
  var _inlineLabel = /(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`|[^\[\]\\`])*?/;
@@ -18,8 +18,17 @@ diff --git a/dist/index.js b/dist/index.js
 +var link = edit(/^!?\[(label)\]\([ \t\n]*(href)(?:(?:[ \t]*(?:\n[ \t]*)?)(title))?[ \t\n]*\)/).replace("label", _inlineLabel).replace("href", /<(?:\\.|[^\n<>\\])*>|(?!<)(?:\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()]|\((?:\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()]|\((?:\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()]|\((?:\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()])*\))*\))*\))+|(?=\))/).replace("title", /"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/).getRegex();
  var reflink = edit(/^!?\[(label)\]\[(ref)\]/).replace("label", _inlineLabel).replace("ref", _blockLabel).getRegex();
  var nolink = edit(/^!?\[(ref)\](?:\[\])?/).replace("ref", _blockLabel).getRegex();
- var reflinkSearch = edit("reflink|nolink(?!\\()", "g").replace("reflink", reflink).replace("nolink", nolink).getRegex();
-@@ -16381,7 +16381,7 @@
+-var reflinkSearch = edit("reflink|nolink(?!\\()", "g").replace("reflink", reflink).replace("nolink", nolink).getRegex();
++var portfolioBoundedBlockLabel = /(?!\s*\])(?:\\.|[^\[\]\\]){1,999}/;
++var portfolioBoundedInlineLabel = /(?:[^\[\]\\`]*(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`)){0,999}?[^\[\]\\`]*?/;
++var reflinkSearch = edit("reflink|nolink(?!\\()", "g")
++  .replace("reflink", edit(/^!?\[(label)\]\[(ref)\]/).replace("label", portfolioBoundedInlineLabel).replace("ref", portfolioBoundedBlockLabel).getRegex())
++  .replace("nolink", edit(/^!?\[(ref)\](?:\[\])?/).replace("ref", portfolioBoundedBlockLabel).getRegex())
++  .getRegex();
+ var inlineNormal = {
+   _backpedal: noopTest,
+   // only used for GFM url
+@@ -16381,7 +16386,7 @@
    url: edit(/^((?:ftp|https?):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/, "i").replace("email", /[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![-_])/).getRegex(),
    _backpedal: /(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,
    del: /^(~~?)(?=[^\s~])((?:\\.|[^\\])*?(?:\\.|[^\s~\\]))\1(?=[^~]|$)/,
@@ -28,7 +37,7 @@ diff --git a/dist/index.js b/dist/index.js
  };
  var inlineBreaks = {
    ...inlineGfm,
-@@ -16530,6 +16530,68 @@
+@@ -16530,6 +16535,68 @@
      }
      return node;
    }).join("\n");
@@ -97,7 +106,7 @@ diff --git a/dist/index.js b/dist/index.js
  }
  var _Tokenizer = class {
    options;
-@@ -17054,9 +17116,13 @@
+@@ -17054,9 +17121,13 @@
        const lLength = [...match[0]].length - 1;
        let rDelim, rLength, delimTotal = lLength, midDelimTotal = 0;
        const endReg = match[0][0] === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd;
@@ -111,7 +120,7 @@ diff --git a/dist/index.js b/dist/index.js
          rDelim = match[1] || match[2] || match[3] || match[4] || match[5] || match[6];
          if (!rDelim) continue;
          rLength = [...rDelim].length;
-@@ -17118,7 +17184,9 @@
+@@ -17118,7 +17189,9 @@
        };
      }
    }
@@ -122,7 +131,7 @@ diff --git a/dist/index.js b/dist/index.js
      const cap = this.rules.inline.del.exec(src);
      if (cap) {
        return {
-@@ -17434,23 +17502,24 @@
+@@ -17434,23 +17507,24 @@
     */
    inlineTokens(src, tokens = []) {
      let maskedSrc = src;
@@ -161,7 +170,7 @@ diff --git a/dist/index.js b/dist/index.js
      let keepPrevChar = false;
      let prevChar = "";
      while (src) {
-@@ -17495,6 +17564,30 @@
+@@ -17495,6 +17569,30 @@
          }
          continue;
        }
@@ -192,7 +201,7 @@ diff --git a/dist/index.js b/dist/index.js
        if (token = this.tokenizer.emStrong(src, maskedSrc, prevChar)) {
          src = src.substring(token.raw.length);
          tokens.push(token);
-@@ -17510,7 +17603,7 @@
+@@ -17510,7 +17608,7 @@
          tokens.push(token);
          continue;
        }
@@ -201,7 +210,7 @@ diff --git a/dist/index.js b/dist/index.js
          src = src.substring(token.raw.length);
          tokens.push(token);
          continue;
-@@ -17566,7 +17659,8 @@
+@@ -17566,7 +17664,8 @@
        }
      }
      return tokens;
@@ -211,7 +220,7 @@ diff --git a/dist/index.js b/dist/index.js
  };
  var _Renderer = class {
    options;
-@@ -17794,7 +17888,7 @@
+@@ -17794,7 +17893,7 @@
      let out = "";
      for (let i = 0; i < tokens.length; i++) {
        const anyToken = tokens[i];
@@ -220,7 +229,7 @@ diff --git a/dist/index.js b/dist/index.js
          const genericToken = anyToken;
          const ret = this.options.extensions.renderers[genericToken.type].call({ parser: this }, genericToken);
          if (ret !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "html", "paragraph", "text"].includes(genericToken.type)) {
-@@ -17879,7 +17973,7 @@
+@@ -17879,7 +17978,7 @@
      let out = "";
      for (let i = 0; i < tokens.length; i++) {
        const anyToken = tokens[i];
@@ -229,7 +238,7 @@ diff --git a/dist/index.js b/dist/index.js
          const ret = this.options.extensions.renderers[anyToken.type].call({ parser: this }, anyToken);
          if (ret !== false || !["escape", "html", "link", "image", "strong", "em", "codespan", "br", "del", "text"].includes(anyToken.type)) {
            out += ret || "";
-@@ -18039,7 +18133,7 @@
+@@ -18039,7 +18138,7 @@
      return values;
    }
    use(...args) {
@@ -250,7 +259,7 @@ diff --git a/dist/next.js b/dist/next.js
    ).replace("comment", _comment).replace(/tag/g, "(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(),
    def: /^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/,
    heading: /^(#{1,6})(.*)(?:\n+|$)/,
-@@ -16338,7 +16338,7 @@
+@@ -16338,10 +16338,15 @@
    "^comment|^</[a-zA-Z][\\w:-]*\\s*>|^<[a-zA-Z][\\w-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>"
  ).replace("comment", _inlineComment).replace("attribute", /\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex();
  var _inlineLabel = /(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`|[^\[\]\\`])*?/;
@@ -258,8 +267,17 @@ diff --git a/dist/next.js b/dist/next.js
 +var link = edit(/^!?\[(label)\]\([ \t\n]*(href)(?:(?:[ \t]*(?:\n[ \t]*)?)(title))?[ \t\n]*\)/).replace("label", _inlineLabel).replace("href", /<(?:\\.|[^\n<>\\])*>|(?!<)(?:\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()]|\((?:\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()]|\((?:\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()]|\((?:\\[^ \t\n\x00-\x1f]|\\(?=[ \t\n])|[^ \t\n\x00-\x1f\\()])*\))*\))*\))+|(?=\))/).replace("title", /"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/).getRegex();
  var reflink = edit(/^!?\[(label)\]\[(ref)\]/).replace("label", _inlineLabel).replace("ref", _blockLabel).getRegex();
  var nolink = edit(/^!?\[(ref)\](?:\[\])?/).replace("ref", _blockLabel).getRegex();
- var reflinkSearch = edit("reflink|nolink(?!\\()", "g").replace("reflink", reflink).replace("nolink", nolink).getRegex();
-@@ -16376,7 +16376,7 @@
+-var reflinkSearch = edit("reflink|nolink(?!\\()", "g").replace("reflink", reflink).replace("nolink", nolink).getRegex();
++var portfolioBoundedBlockLabel = /(?!\s*\])(?:\\.|[^\[\]\\]){1,999}/;
++var portfolioBoundedInlineLabel = /(?:[^\[\]\\`]*(?:\[(?:\\.|[^\[\]\\])*\]|\\.|`[^`]*`)){0,999}?[^\[\]\\`]*?/;
++var reflinkSearch = edit("reflink|nolink(?!\\()", "g")
++  .replace("reflink", edit(/^!?\[(label)\]\[(ref)\]/).replace("label", portfolioBoundedInlineLabel).replace("ref", portfolioBoundedBlockLabel).getRegex())
++  .replace("nolink", edit(/^!?\[(ref)\](?:\[\])?/).replace("ref", portfolioBoundedBlockLabel).getRegex())
++  .getRegex();
+ var inlineNormal = {
+   _backpedal: noopTest,
+   // only used for GFM url
+@@ -16376,7 +16381,7 @@
    url: edit(/^((?:ftp|https?):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/, "i").replace("email", /[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![-_])/).getRegex(),
    _backpedal: /(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,
    del: /^(~~?)(?=[^\s~])((?:\\.|[^\\])*?(?:\\.|[^\s~\\]))\1(?=[^~]|$)/,
@@ -268,7 +286,7 @@ diff --git a/dist/next.js b/dist/next.js
  };
  var inlineBreaks = {
    ...inlineGfm,
-@@ -16525,6 +16525,68 @@
+@@ -16525,6 +16530,68 @@
      }
      return node;
    }).join("\n");
@@ -337,7 +355,7 @@ diff --git a/dist/next.js b/dist/next.js
  }
  var _Tokenizer = class {
    options;
-@@ -17049,9 +17111,13 @@
+@@ -17049,9 +17116,13 @@
        const lLength = [...match[0]].length - 1;
        let rDelim, rLength, delimTotal = lLength, midDelimTotal = 0;
        const endReg = match[0][0] === "*" ? this.rules.inline.emStrongRDelimAst : this.rules.inline.emStrongRDelimUnd;
@@ -351,7 +369,7 @@ diff --git a/dist/next.js b/dist/next.js
          rDelim = match[1] || match[2] || match[3] || match[4] || match[5] || match[6];
          if (!rDelim) continue;
          rLength = [...rDelim].length;
-@@ -17113,7 +17179,9 @@
+@@ -17113,7 +17184,9 @@
        };
      }
    }
@@ -362,7 +380,7 @@ diff --git a/dist/next.js b/dist/next.js
      const cap = this.rules.inline.del.exec(src);
      if (cap) {
        return {
-@@ -17429,23 +17497,24 @@
+@@ -17429,23 +17502,24 @@
     */
    inlineTokens(src, tokens = []) {
      let maskedSrc = src;
@@ -401,7 +419,7 @@ diff --git a/dist/next.js b/dist/next.js
      let keepPrevChar = false;
      let prevChar = "";
      while (src) {
-@@ -17490,6 +17559,30 @@
+@@ -17490,6 +17564,30 @@
          }
          continue;
        }
@@ -432,7 +450,7 @@ diff --git a/dist/next.js b/dist/next.js
        if (token = this.tokenizer.emStrong(src, maskedSrc, prevChar)) {
          src = src.substring(token.raw.length);
          tokens.push(token);
-@@ -17505,7 +17598,7 @@
+@@ -17505,7 +17603,7 @@
          tokens.push(token);
          continue;
        }
@@ -441,7 +459,7 @@ diff --git a/dist/next.js b/dist/next.js
          src = src.substring(token.raw.length);
          tokens.push(token);
          continue;
-@@ -17561,7 +17654,8 @@
+@@ -17561,7 +17659,8 @@
        }
      }
      return tokens;
@@ -451,7 +469,7 @@ diff --git a/dist/next.js b/dist/next.js
  };
  var _Renderer = class {
    options;
-@@ -17789,7 +17883,7 @@
+@@ -17789,7 +17888,7 @@
      let out = "";
      for (let i = 0; i < tokens.length; i++) {
        const anyToken = tokens[i];
@@ -460,7 +478,7 @@ diff --git a/dist/next.js b/dist/next.js
          const genericToken = anyToken;
          const ret = this.options.extensions.renderers[genericToken.type].call({ parser: this }, genericToken);
          if (ret !== false || !["space", "hr", "heading", "code", "table", "blockquote", "list", "html", "paragraph", "text"].includes(genericToken.type)) {
-@@ -17874,7 +17968,7 @@
+@@ -17874,7 +17973,7 @@
      let out = "";
      for (let i = 0; i < tokens.length; i++) {
        const anyToken = tokens[i];
@@ -469,7 +487,7 @@ diff --git a/dist/next.js b/dist/next.js
          const ret = this.options.extensions.renderers[anyToken.type].call({ parser: this }, anyToken);
          if (ret !== false || !["escape", "html", "link", "image", "strong", "em", "codespan", "br", "del", "text"].includes(anyToken.type)) {
            out += ret || "";
-@@ -18034,7 +18128,7 @@
+@@ -18034,7 +18133,7 @@
      return values;
    }
    use(...args) {

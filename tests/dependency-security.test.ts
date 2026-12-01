@@ -257,6 +257,12 @@ const parserRegressionScript = String.raw`
       assert.equal(masks[0], '*a*+++')
       assert.equal(masks[0].length, input.length)
     }
+  } else if (fixture === 'reference-links') {
+    const markdown = '[Read the **guide**][docs] and [docs].\n\n[docs]: /guide "Guide"\n'
+    assert.equal(
+      marked.parse(markdown),
+      '<p><a href="/guide" title="Guide">Read the <strong>guide</strong></a> and <a href="/guide" title="Guide">docs</a>.</p>\n',
+    )
   } else if (fixture === 'renderer-inheritance') {
     // Direct parser options can bypass the null-prototype registration path.
     // Only explicitly owned renderer entries may run in either public API.
@@ -400,7 +406,7 @@ const parserRegressionScript = String.raw`
 `
 
 for (const target of ['marked-17-esm', 'marked-17-umd', 'streamdown-marked', 'gridland-index', 'gridland-next']) {
-  for (const fixture of ['unmatched-delimiters', 'unmatched-strikethrough', 'closerless-runs', 'pedantic-html', 'extensions-and-nesting', 'email-scan', 'adjacent-links', 'inline-masking', 'renderer-inheritance']) {
+  for (const fixture of ['unmatched-delimiters', 'unmatched-strikethrough', 'closerless-runs', 'pedantic-html', 'extensions-and-nesting', 'email-scan', 'adjacent-links', 'inline-masking', 'reference-links', 'renderer-inheritance']) {
     test('installed ' + target + ' handles ' + fixture, async () => {
       const { stdout } = await run('node', ['--max-old-space-size=256', '--input-type=module', '--eval', parserRegressionScript, target, fixture], {
         encoding: 'utf8',
